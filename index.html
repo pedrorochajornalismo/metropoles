@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -188,7 +187,7 @@
         coletado: r.coletado_em || ''
       });
     });
-    out.sort(function (a, b) { return a.ts - b.ts; });
+    out.sort(function (a, b) { return b.views - a.views || a.ts - b.ts; });
     out.forEach(function (r, idx) { r.num = idx + 1; });
     return out;
   }
@@ -205,7 +204,7 @@
     $('de').value = dias[0]; $('ate').value = dias[dias.length - 1];
     $('de').min = $('ate').min = dias[0]; $('de').max = $('ate').max = dias[dias.length - 1];
     $('numDe').value = 1; $('numAte').value = rows.length;
-    $('numDe').min = $('numAte').min = 1; $('numDe').max = $('numAte').max = rows.length;
+    $('numDe').min = $('numAte').min = 1; $('numAte').max = rows.length;
     showMsg('', 'warn');
     desenhar();
     return true;
@@ -380,5 +379,3 @@
 </script>
 </body>
 </html>
-
-```
