@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -69,6 +70,7 @@
     font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line);
     border-radius: 8px; padding: 7px 10px;
   }
+  .filters input[type="number"] { width: 95px; }
 
   /* Números principais */
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
@@ -124,6 +126,8 @@
     <div class="filters card" style="margin-bottom:20px">
       <label for="de">De <input type="date" id="de"></label>
       <label for="ate">Até <input type="date" id="ate"></label>
+      <label for="numDe">Reel nº <input type="number" id="numDe" min="1"></label>
+      <label for="numAte">Até nº <input type="number" id="numAte" min="1"></label>
       <button type="button" class="btn ghost" id="todos">Período completo</button>
     </div>
 
@@ -185,6 +189,7 @@
       });
     });
     out.sort(function (a, b) { return a.ts - b.ts; });
+    out.forEach(function (r, idx) { r.num = idx + 1; });
     return out;
   }
 
@@ -199,6 +204,8 @@
     var dias = rows.map(function (r) { return r.dia; }).sort();
     $('de').value = dias[0]; $('ate').value = dias[dias.length - 1];
     $('de').min = $('ate').min = dias[0]; $('de').max = $('ate').max = dias[dias.length - 1];
+    $('numDe').value = 1; $('numAte').value = rows.length;
+    $('numDe').min = $('numAte').min = 1; $('numDe').max = $('numAte').max = rows.length;
     showMsg('', 'warn');
     desenhar();
     return true;
@@ -207,7 +214,11 @@
   // ---------- Desenho ----------
   function filtrados() {
     var de = $('de').value, ate = $('ate').value;
-    return rows.filter(function (r) { return (!de || r.dia >= de) && (!ate || r.dia <= ate); });
+    var nDe = parseInt($('numDe').value, 10) || 1;
+    var nAte = parseInt($('numAte').value, 10) || rows.length;
+    return rows.filter(function (r) {
+      return (!de || r.dia >= de) && (!ate || r.dia <= ate) && r.num >= nDe && r.num <= nAte;
+    });
   }
   function porDia(lista) {
     var m = {};
@@ -271,10 +282,10 @@
     refazer('gViews', { type: 'bar', data: { labels: labels, datasets: [{ label: 'Visualizações', data: dias.map(function (d) { return d.views; }), backgroundColor: cor, borderRadius: 4 }] },
       options: opcoes({ plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return fmt(c.parsed.y) + ' visualizações'; } } } } }) });
     var o3 = opcoes({ plugins: { legend: { display: false }, tooltip: { callbacks: {
-      title: function (it) { var r = lista[it[0].dataIndex]; return brDia(r.dia) + ' às ' + r.hora; },
+      title: function (it) { var r = lista[it[0].dataIndex]; return '#' + r.num + ' · ' + brDia(r.dia) + ' às ' + r.hora; },
       label: function (c) { return fmt(c.parsed.y) + ' visualizações'; } } } } });
     o3.scales.x.ticks.maxTicksLimit = 8; o3.scales.x.ticks.maxRotation = 0;
-    refazer('gCada', { type: 'bar', data: { labels: lista.map(function (r) { return brDia(r.dia) + ' ' + r.hora; }),
+    refazer('gCada', { type: 'bar', data: { labels: lista.map(function (r) { return '#' + r.num + ' (' + brDia(r.dia) + ')'; }),
       datasets: [{ label: 'Visualizações', data: lista.map(function (r) { return r.views; }), backgroundColor: cor, barPercentage: 1, categoryPercentage: 1 }] }, options: o3 });
   }
 
@@ -292,7 +303,7 @@
     });
   }
 
-  var COLS = [['ts', 'Postado em'], ['views', 'Visualizações'], ['likes', 'Curtidas'], ['coments', 'Comentários'], [null, 'Link']];
+  var COLS = [['num', '#'], ['ts', 'Postado em'], ['views', 'Visualizações'], ['likes', 'Curtidas'], ['coments', 'Comentários'], [null, 'Link']];
   function tabelaReels(lista) {
     var ord = lista.slice().sort(function (a, b) { return (a[sort.key] - b[sort.key]) * sort.dir; });
     var host = $('tReels'); host.innerHTML = '';
@@ -312,6 +323,7 @@
     var body = document.createElement('tbody');
     ord.slice(0, limite).forEach(function (r) {
       var tr = document.createElement('tr');
+      celula(tr, fmt(r.num), 1);
       celula(tr, r.dia.slice(8) + '/' + r.dia.slice(5, 7) + '/' + r.dia.slice(0, 4) + ' ' + r.hora);
       celula(tr, fmt(r.views), 1); celula(tr, fmt(r.likes), 1); celula(tr, fmt(r.coments), 1);
       var td = document.createElement('td');
@@ -345,10 +357,12 @@
   window.addEventListener('dragover', function (e) { e.preventDefault(); });
   window.addEventListener('drop', function (e) { e.preventDefault(); });
 
-  ['de', 'ate'].forEach(function (id) { $(id).addEventListener('change', function () { limite = 100; if (rows.length) desenhar(); }); });
+  ['de', 'ate', 'numDe', 'numAte'].forEach(function (id) { $(id).addEventListener('change', function () { limite = 100; if (rows.length) desenhar(); }); });
   $('todos').addEventListener('click', function () {
     var dias = rows.map(function (r) { return r.dia; }).sort();
-    $('de').value = dias[0]; $('ate').value = dias[dias.length - 1]; limite = 100; desenhar();
+    $('de').value = dias[0]; $('ate').value = dias[dias.length - 1];
+    $('numDe').value = 1; $('numAte').value = rows.length;
+    limite = 100; desenhar();
   });
   if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { if (rows.length) desenhar(); });
 
@@ -366,3 +380,5 @@
 </script>
 </body>
 </html>
+
+```
